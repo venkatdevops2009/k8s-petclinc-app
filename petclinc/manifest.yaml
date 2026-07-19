@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: petclinc
+  namespace: petclinc
+  labels:
+    app: petclinc
+    environment: dev
+    purpose: petclincapp
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: petclinc
+      environment: dev
+      purpose: petclincapp
+
+  template:
+    metadata:
+      labels:
+        app: petclinc
+        environment: dev
+        purpose: petclincapp
+
+    spec:
+      containers:
+      - name: petclinc
+        image: piridi/petclinc:v1
+        imagePullPolicy: Always
+
+        ports:
+        - name: http
+          containerPort: 8080
+
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          failureThreshold: 12
+          periodSeconds: 10
+
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 15
+
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "512Mi"
+          limits:
+            cpu: "500m"
+            memory: "1Gi"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: petclinc
+  namespace: petclinc
+  labels:
+    app: petclinc
+    environment: dev
+    purpose: petclincapp
+spec:
+  type: LoadBalancer
+
+  selector:
+    app: petclinc
+    environment: dev
+    purpose: petclincapp
+
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080
